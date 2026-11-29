@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntity.class)
 public class SwingDurationMixin {
 	// Quanto o golpe de espada fica mais lento. 1.0 = normal, 2.0 = metade da velocidade.
-	private static final float PVPCTF_SLOWDOWN = 2.0F;
+	private static final float PVPCTF_SLOWDOWN = 3.0F;
 
 	// Só visual, só no seu cliente, só para você segurando espada.
 	@Inject(at = @At("RETURN"), method = "getModifiedSwingDuration", cancellable = true)
@@ -20,6 +20,8 @@ public class SwingDurationMixin {
 		if ((Object) this != mc.player || !mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
 			return;
 		}
-		cir.setReturnValue(Math.round(cir.getReturnValue() * PVPCTF_SLOWDOWN));
+		int novo = Math.round(cir.getReturnValue() * PVPCTF_SLOWDOWN);
+		org.slf4j.LoggerFactory.getLogger("pvp-ctf").info("[pvp-ctf] duracao do golpe: {} -> {}", cir.getReturnValue(), novo);
+		cir.setReturnValue(novo);
 	}
 }
