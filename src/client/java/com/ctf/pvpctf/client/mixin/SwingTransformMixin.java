@@ -19,6 +19,8 @@ public class SwingTransformMixin {
 	private static long pvpctf$lastLog = 0L;
 	// Quanto a espada gira (graus). Se girar para o lado errado, troque o sinal.
 	private static final float PVPCTF_SWEEP_DEGREES = 125.0F;
+	// Quanto a espada sobe no começo do golpe (passa por cima, como no desenho).
+	private static final float PVPCTF_LIFT = 0.35F;
 
 	// Só visual, no cliente. Só espadas.
 	// A espada fica parada no lugar (sem translate) e gira em volta da mão:
@@ -44,6 +46,9 @@ public class SwingTransformMixin {
 			float u = (t - 0.75F) / 0.25F;
 			sweep = 1.0F - u * u * (3.0F - 2.0F * u);
 		}
+		float liftPhase = Math.min(t / 0.75F, 1.0F);
+		float lift = PVPCTF_LIFT * (float) Math.sin(liftPhase * Math.PI);
+		poseStack.translate(0.0F, lift, 0.0F);
 		poseStack.rotateDegrees(Axis.ZP, invert * sweep * PVPCTF_SWEEP_DEGREES);
 		ci.cancel();
 	}
