@@ -18,8 +18,8 @@ public class SwingTransformMixin {
 	private static final Logger PVPCTF_LOG = LoggerFactory.getLogger("pvp-ctf");
 	private static long pvpctf$lastLog = 0L;
 	// Tamanho do círculo (largura e altura). Aumente para ela andar mais.
-	private static final float PVPCTF_RADIUS_X = 0.35F;
-	private static final float PVPCTF_RADIUS_Y = 0.30F;
+	private static final float PVPCTF_RADIUS_X = 0.30F;
+	private static final float PVPCTF_RADIUS_Y = 0.35F;
 
 	// Só visual, no cliente. Só espadas.
 	// A espada fica reta e faz um círculo anti-horário pela tela.
@@ -33,20 +33,15 @@ public class SwingTransformMixin {
 		if (mc.player == null || !mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
 			return;
 		}
-		// Espada reta (sem girar) fazendo um círculo anti-horário na tela:
-		// baixo-direita -> cima-direita -> cima-esquerda -> baixo-esquerda -> volta.
+		// Espada reta fazendo um círculo anti-horário, sem sair da posição normal
+		// para a direita nem para baixo: sobe, vai para a esquerda, e volta pela base.
 		float t = animation;
 		float eased = t * t * (3.0F - 2.0F * t);
-		double start = Math.toRadians(-45.0);
-		double angle = start + Math.toRadians(360.0) * eased;
-		float dx = PVPCTF_RADIUS_X * (float) (Math.cos(angle) - Math.cos(start));
-		float dy = PVPCTF_RADIUS_Y * (float) (Math.sin(angle) - Math.sin(start));
-		float xOff = invert * dx;
-		poseStack.translate(xOff, dy, 0.0F);
-		// Compensa a perspectiva: sem isso, ao chegar perto do centro da tela
-		// a espada parece girar e ir para frente. 0.72 = distância da mão à câmera.
-		poseStack.rotateDegrees(Axis.YP, (float) -Math.toDegrees(Math.atan2(xOff, 0.72)));
-		poseStack.rotateDegrees(Axis.XP, (float) Math.toDegrees(Math.atan2(dy, 0.72)));
+		double angle = Math.toRadians(360.0) * eased;
+		float s = (float) Math.sin(angle);
+		float dx = PVPCTF_RADIUS_X * (float) (Math.cos(angle) - 1.0);
+		float dy = PVPCTF_RADIUS_Y * (s > 0.0F ? s : 0.25F * s);
+		poseStack.translate(invert * dx, dy, 0.0F);
 		ci.cancel();
 	}
 }
