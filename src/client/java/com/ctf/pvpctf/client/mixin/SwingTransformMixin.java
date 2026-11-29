@@ -26,7 +26,7 @@ public class SwingTransformMixin {
 	private static final float PVPCTF_BASE_Y = 0.12F;
 	// Modo 2D (espada chata, só gira no plano da tela). Para voltar ao 3D: PVPCTF_FLAT_2D = false.
 	private static final boolean PVPCTF_FLAT_2D = true;
-	private static final float PVPCTF_FLAT_Z = 0.05F;        // espessura da espada no modo 2D
+	private static final float PVPCTF_FLAT_Z = 1.0F;         // 1.0 = sem achatar (achatar deixa a espada de lado, como um palito)
 	// Ângulo da lâmina no plano da tela em cada ponto (graus, + = anti-horário, máx. 25):
 	private static final float PVPCTF_ANGLE_1 = -20.0F;      // 1 sup. direito
 	private static final float PVPCTF_ANGLE_2 = -10.0F;      // 2 inf. direito
