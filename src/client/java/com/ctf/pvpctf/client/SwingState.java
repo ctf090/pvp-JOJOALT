@@ -20,7 +20,7 @@ public final class SwingState {
 	public static final boolean ICON_MODE = true;
 	public static final float ICON_SCALE = 0.25F;         // tamanho do ícone
 	public static final float ICON_BASE_X = 0.0F;         // posição base (+ direita)
-	public static final float ICON_BASE_Y = 0.30F;        // posição base (+ cima)
+	public static final float ICON_BASE_Y = 0.20F;        // posição base (+ cima)
 	public static final float ICON_TILT_DEGREES = 30.0F;  // inclinação base (+ = ponta mais para cima)
 	public static final float ICON_PIVOT_X = -0.3F;       // ponto fixo do giro (cabo), em unidades do ícone
 	public static final float ICON_PIVOT_Y = -0.3F;
