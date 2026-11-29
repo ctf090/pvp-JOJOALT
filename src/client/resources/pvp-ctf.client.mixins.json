@@ -4,7 +4,8 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"ExampleClientMixin",
-		"SwingTransformMixin"
+		"SwingTransformMixin",
+		"SwingDurationMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
