@@ -32,7 +32,7 @@ public class SwingTransformMixin {
 		if (mc.player == null || !mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
 			return;
 		}
-		float amplitude = 25.0F;
+		float amplitude = 10.0F;
 		float envelope = Mth.sin(animation * (float) Math.PI);
 		float angle = (float) Math.toRadians(-45.0F + 360.0F * animation);
 		float x = Mth.cos(angle);
