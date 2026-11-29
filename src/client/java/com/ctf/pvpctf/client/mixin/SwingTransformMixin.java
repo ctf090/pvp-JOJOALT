@@ -11,15 +11,19 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public class SwingTransformMixin {
 	// Ajustes fáceis. Se um sentido sair invertido, troque o sinal do número.
-	private static final float PVPCTF_SCALE = 0.8F;          // tamanho da espada
-	private static final float PVPCTF_ROLL_DEGREES = 8.0F;   // inclinação para os lados
-	private static final float PVPCTF_PITCH_DEGREES = 6.0F;  // inclinação para cima/baixo
-	private static final float PVPCTF_MOVE_X = 0.03F;        // deslocamento mínimo lateral
-	private static final float PVPCTF_MOVE_Y = 0.04F;        // deslocamento mínimo vertical
+	private static final float PVPCTF_SCALE = 0.48F;         // tamanho da espada
+	private static final float PVPCTF_ROLL_DEGREES = 20.0F;  // inclinação para os lados (máx. 25)
+	private static final float PVPCTF_PITCH_DEGREES = 15.0F; // inclinação para cima/baixo (máx. 25)
+	private static final float PVPCTF_MOVE_X = 0.01F;        // deslocamento mínimo lateral
+	private static final float PVPCTF_MOVE_Y = 0.01F;        // deslocamento mínimo vertical
+	// Posição base fixa. X negativo = para o centro da tela, Y positivo = para cima.
+	private static final float PVPCTF_BASE_X = -0.28F;
+	private static final float PVPCTF_BASE_Y = 0.12F;
 	// Caminho (x: -1 esquerda, +1 direita; y: -1 baixo, +1 cima):
 	// início, 1 sup. direito, 2 inf. direito, 3 inf. esquerdo, 4 sup. esquerdo, volta ao início.
 	private static final float[] PVPCTF_PATH_X = { 0.0F, 1.0F, 1.0F, -1.0F, -1.0F, 0.0F };
@@ -30,8 +34,20 @@ public class SwingTransformMixin {
 	private void pvpctf$scale(PoseStack poseStack, HumanoidArm arm, float inverseArmHeight, CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null && arm == mc.player.getMainArm() && mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
+			int invert = arm == HumanoidArm.RIGHT ? 1 : -1;
+			poseStack.translate(invert * PVPCTF_BASE_X, PVPCTF_BASE_Y, 0.0F);
 			poseStack.scale(PVPCTF_SCALE, PVPCTF_SCALE, PVPCTF_SCALE);
 		}
+	}
+
+	// Impede o jogo de abaixar a mão depois de cada golpe (posição base fixa).
+	@ModifyVariable(at = @At("HEAD"), method = "applyItemArmTransform", argsOnly = true)
+	private float pvpctf$fixedHeight(float inverseArmHeight) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null && mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
+			return 0.0F;
+		}
+		return inverseArmHeight;
 	}
 
 	// Troca o golpe padrão da espada: rotação curta em volta da mão, passando pelos 4 pontos.
