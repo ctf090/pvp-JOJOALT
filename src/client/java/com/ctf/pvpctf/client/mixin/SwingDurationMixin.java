@@ -13,11 +13,11 @@ public class SwingDurationMixin {
 	// Quanto o golpe de espada fica mais lento. 1.0 = normal, 2.0 = metade da velocidade.
 	private static final float PVPCTF_SLOWDOWN = 3.0F;
 
-	// Só visual, só no seu cliente, só para você segurando espada.
+	// Só visual, só no seu cliente, só em primeira pessoa e só com espada na mão.
 	@Inject(at = @At("RETURN"), method = "getModifiedSwingDuration", cancellable = true)
 	private void pvpctf$slowSwing(CallbackInfoReturnable<Integer> cir) {
 		Minecraft mc = Minecraft.getInstance();
-		if ((Object) this != mc.player || !mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
+		if ((Object) this != mc.player || !mc.options.getCameraType().isFirstPerson() || !mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
 			return;
 		}
 		int novo = Math.round(cir.getReturnValue() * PVPCTF_SLOWDOWN);
