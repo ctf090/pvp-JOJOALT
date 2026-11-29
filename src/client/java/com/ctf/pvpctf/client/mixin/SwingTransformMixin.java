@@ -17,14 +17,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class SwingTransformMixin {
 	private static final Logger PVPCTF_LOG = LoggerFactory.getLogger("pvp-ctf");
 	private static long pvpctf$lastLog = 0L;
-	// Quanto a espada gira (graus). Se girar para o lado errado, troque o sinal.
-	private static final float PVPCTF_SWEEP_DEGREES = 125.0F;
-	// Quanto a espada sobe no começo do golpe (passa por cima, como no desenho).
-	private static final float PVPCTF_LIFT = 0.35F;
+	// Tamanho do círculo (largura e altura). Aumente para ela andar mais.
+	private static final float PVPCTF_RADIUS_X = 0.35F;
+	private static final float PVPCTF_RADIUS_Y = 0.30F;
 
 	// Só visual, no cliente. Só espadas.
-	// A espada fica parada no lugar (sem translate) e gira em volta da mão:
-	// inclinada à direita -> em pé -> inclinada à esquerda -> quase deitada à esquerda.
+	// A espada fica reta e faz um círculo anti-horário pela tela.
 	@Inject(at = @At("HEAD"), method = "swingArm", cancellable = true)
 	private void pvpctf$swing(float animation, PoseStack poseStack, int invert, HumanoidArm arm, CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
@@ -35,21 +33,15 @@ public class SwingTransformMixin {
 		if (mc.player == null || !mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
 			return;
 		}
-		// Giro da espada em volta da mão (roll), sem mover do lugar.
-		// 0 -> SWEEP_DEGREES em 75% do golpe, depois volta à posição normal.
+		// Espada reta (sem girar) fazendo um círculo anti-horário na tela:
+		// baixo-direita -> cima-direita -> cima-esquerda -> baixo-esquerda -> volta.
 		float t = animation;
-		float sweep;
-		if (t < 0.75F) {
-			float u = t / 0.75F;
-			sweep = u * u * (3.0F - 2.0F * u);
-		} else {
-			float u = (t - 0.75F) / 0.25F;
-			sweep = 1.0F - u * u * (3.0F - 2.0F * u);
-		}
-		float liftPhase = Math.min(t / 0.75F, 1.0F);
-		float lift = PVPCTF_LIFT * (float) Math.sin(liftPhase * Math.PI);
-		poseStack.translate(0.0F, lift, 0.0F);
-		poseStack.rotateDegrees(Axis.ZP, invert * sweep * PVPCTF_SWEEP_DEGREES);
+		float eased = t * t * (3.0F - 2.0F * t);
+		double start = Math.toRadians(-45.0);
+		double angle = start + Math.toRadians(360.0) * eased;
+		float dx = PVPCTF_RADIUS_X * (float) (Math.cos(angle) - Math.cos(start));
+		float dy = PVPCTF_RADIUS_Y * (float) (Math.sin(angle) - Math.sin(start));
+		poseStack.translate(invert * dx, dy, 0.0F);
 		ci.cancel();
 	}
 }
