@@ -20,8 +20,8 @@ public class SwingTransformMixin {
 		float ySwing = Mth.sin(attackValue * attackValue * (float) Math.PI);
 		float xzSwing = Mth.sin(Mth.sqrt(attackValue) * (float) Math.PI);
 		poseStack.rotateDegrees(Axis.YP, invert * (45.0F + ySwing * -10.0F));
-		poseStack.rotateDegrees(Axis.ZP, invert * xzSwing * -10.0F);
-		poseStack.rotateDegrees(Axis.XP, xzSwing * -55.0F);
+		poseStack.rotateDegrees(Axis.ZP, invert * xzSwing * -45.0F);
+		poseStack.rotateDegrees(Axis.XP, xzSwing * -130.0F);
 		poseStack.rotateDegrees(Axis.YP, invert * -45.0F);
 		ci.cancel();
 	}
