@@ -41,7 +41,12 @@ public class SwingTransformMixin {
 		double angle = start + Math.toRadians(360.0) * eased;
 		float dx = PVPCTF_RADIUS_X * (float) (Math.cos(angle) - Math.cos(start));
 		float dy = PVPCTF_RADIUS_Y * (float) (Math.sin(angle) - Math.sin(start));
-		poseStack.translate(invert * dx, dy, 0.0F);
+		float xOff = invert * dx;
+		poseStack.translate(xOff, dy, 0.0F);
+		// Compensa a perspectiva: sem isso, ao chegar perto do centro da tela
+		// a espada parece girar e ir para frente. 0.72 = distância da mão à câmera.
+		poseStack.rotateDegrees(Axis.YP, (float) -Math.toDegrees(Math.atan2(xOff, 0.72)));
+		poseStack.rotateDegrees(Axis.XP, (float) Math.toDegrees(Math.atan2(dy, 0.72)));
 		ci.cancel();
 	}
 }
