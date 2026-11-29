@@ -12,10 +12,37 @@ public final class SwingState {
 	private static float lastScale = 1.0F;
 	public static boolean charged = false;
 
+	// Relógio próprio da animação da espada (independe do golpe do jogo).
+	public static final float BASE_SECONDS = 0.45F;   // clique único
+	public static final float MIN_SECONDS = 0.18F;    // limite mínimo nos cliques rápidos
+	public static final float COMBO_FACTOR = 0.8F;    // cada clique rápido encurta a duração
+	private static float startPhase = 1.0F;
+	private static long startNanos = 0L;
+	private static float seconds = BASE_SECONDS;
+
 	private SwingState() {}
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(SwingState::tick);
+	}
+
+	/** Chamado a cada clique de golpe. Se já está animando, continua do ponto atual, mais rápido. */
+	public static void onSwingStart() {
+		float current = progress();
+		if (current < 1.0F) {
+			seconds = Math.max(MIN_SECONDS, seconds * COMBO_FACTOR);
+			startPhase = current;
+		} else {
+			seconds = BASE_SECONDS;
+			startPhase = 0.0F;
+		}
+		startNanos = System.nanoTime();
+	}
+
+	/** 0..1 enquanto a animação roda; 1 quando está parada. */
+	public static float progress() {
+		float p = startPhase + (System.nanoTime() - startNanos) / 1.0E9F / seconds;
+		return Math.min(p, 1.0F);
 	}
 
 	private static void tick(Minecraft client) {

@@ -1,13 +1,12 @@
 package com.ctf.pvpctf.client.mixin;
 
+import com.ctf.pvpctf.client.SwingState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.HumanoidArm;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -15,35 +14,55 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public class SwingTransformMixin {
-	private static final Logger PVPCTF_LOG = LoggerFactory.getLogger("pvp-ctf");
-	private static long pvpctf$lastLog = 0L;
-	// Quanto a lâmina gira em volta do cabo (graus). Aumente para girar mais.
-	private static final float PVPCTF_SWEEP_DEGREES = 70.0F;
+	// Ajustes fáceis. Se um sentido sair invertido, troque o sinal do número.
+	private static final float PVPCTF_SCALE = 0.8F;          // tamanho da espada
+	private static final float PVPCTF_ROLL_DEGREES = 8.0F;   // inclinação para os lados
+	private static final float PVPCTF_PITCH_DEGREES = 6.0F;  // inclinação para cima/baixo
+	private static final float PVPCTF_MOVE_X = 0.03F;        // deslocamento mínimo lateral
+	private static final float PVPCTF_MOVE_Y = 0.04F;        // deslocamento mínimo vertical
+	// Caminho (x: -1 esquerda, +1 direita; y: -1 baixo, +1 cima):
+	// início, 1 sup. direito, 2 inf. direito, 3 inf. esquerdo, 4 sup. esquerdo, volta ao início.
+	private static final float[] PVPCTF_PATH_X = { 0.0F, 1.0F, 1.0F, -1.0F, -1.0F, 0.0F };
+	private static final float[] PVPCTF_PATH_Y = { 0.0F, 1.0F, -1.0F, -1.0F, 1.0F, 0.0F };
 
-	// Só visual, no cliente. Só espadas.
-	// O cabo fica parado e a lâmina gira em volta dele.
+	// Só visual, no cliente. Espada menor, sempre, na mão principal.
+	@Inject(at = @At("TAIL"), method = "applyItemArmTransform")
+	private void pvpctf$scale(PoseStack poseStack, HumanoidArm arm, float inverseArmHeight, CallbackInfo ci) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null && arm == mc.player.getMainArm() && mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
+			poseStack.scale(PVPCTF_SCALE, PVPCTF_SCALE, PVPCTF_SCALE);
+		}
+	}
+
+	// Troca o golpe padrão da espada: rotação curta em volta da mão, passando pelos 4 pontos.
 	@Inject(at = @At("HEAD"), method = "swingArm", cancellable = true)
 	private void pvpctf$swing(float animation, PoseStack poseStack, int invert, HumanoidArm arm, CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && System.currentTimeMillis() - pvpctf$lastLog > 1000L) {
-			pvpctf$lastLog = System.currentTimeMillis();
-			PVPCTF_LOG.info("[pvp-ctf] item={} espada={}", mc.player.getMainHandItem(), mc.player.getMainHandItem().is(ItemTags.SWORDS));
-		}
 		if (mc.player == null || !mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
 			return;
 		}
-		// O cabo fica parado na mão; só a lâmina gira (anti-horário), sem andar pela tela.
-		// Vai até o máximo em 75% do golpe e volta para a posição normal.
-		float t = animation;
-		float sweep;
-		if (t < 0.75F) {
-			float u = t / 0.75F;
-			sweep = u * u * (3.0F - 2.0F * u);
-		} else {
-			float u = (t - 0.75F) / 0.25F;
-			sweep = 1.0F - u * u * (3.0F - 2.0F * u);
+		float p = SwingState.progress();
+		if (p < 1.0F) {
+			float e = p * p * p * (p * (p * 6.0F - 15.0F) + 10.0F); // easing suave
+			float x = pvpctf$spline(PVPCTF_PATH_X, e);
+			float y = pvpctf$spline(PVPCTF_PATH_Y, e);
+			poseStack.translate(invert * x * PVPCTF_MOVE_X, y * PVPCTF_MOVE_Y, 0.0F);
+			poseStack.rotateDegrees(Axis.ZP, invert * -x * PVPCTF_ROLL_DEGREES);
+			poseStack.rotateDegrees(Axis.XP, -y * PVPCTF_PITCH_DEGREES);
 		}
-		poseStack.rotateDegrees(Axis.ZP, invert * sweep * PVPCTF_SWEEP_DEGREES);
 		ci.cancel();
+	}
+
+	// Curva suave (Catmull-Rom) que passa pelos pontos, sem pulos.
+	private static float pvpctf$spline(float[] v, float e) {
+		int last = v.length - 1;
+		float u = e * last;
+		int i = Math.min((int) u, last - 1);
+		float f = u - i;
+		float p0 = v[Math.max(i - 1, 0)];
+		float p1 = v[i];
+		float p2 = v[i + 1];
+		float p3 = v[Math.min(i + 2, last)];
+		return 0.5F * ((2.0F * p1) + (-p0 + p2) * f + (2.0F * p0 - 5.0F * p1 + 4.0F * p2 - p3) * f * f + (-p0 + 3.0F * p1 - 3.0F * p2 + p3) * f * f * f);
 	}
 }

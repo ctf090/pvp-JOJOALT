@@ -1,5 +1,6 @@
 package com.ctf.pvpctf.client.mixin;
 
+import com.ctf.pvpctf.client.SwingState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -11,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntity.class)
 public class SwingDurationMixin {
 	// Quanto o golpe de espada fica mais lento. 1.0 = normal, 2.0 = metade da velocidade.
-	private static final float PVPCTF_SLOWDOWN = 3.0F;
+	private static final float PVPCTF_SLOWDOWN = 2.0F;
 
 	// Só visual, só no seu cliente, só em primeira pessoa e só com espada na mão.
 	@Inject(at = @At("RETURN"), method = "getModifiedSwingDuration", cancellable = true)
@@ -21,7 +22,7 @@ public class SwingDurationMixin {
 			return;
 		}
 		int novo = Math.round(cir.getReturnValue() * PVPCTF_SLOWDOWN);
-		org.slf4j.LoggerFactory.getLogger("pvp-ctf").info("[pvp-ctf] duracao do golpe: {} -> {}", cir.getReturnValue(), novo);
+		SwingState.onSwingStart();
 		cir.setReturnValue(novo);
 	}
 }
