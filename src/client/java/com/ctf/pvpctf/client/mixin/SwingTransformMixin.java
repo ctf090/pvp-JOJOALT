@@ -24,10 +24,20 @@ public class SwingTransformMixin {
 	// Posição base fixa. X negativo = para o centro da tela, Y positivo = para cima.
 	private static final float PVPCTF_BASE_X = -0.28F;
 	private static final float PVPCTF_BASE_Y = 0.12F;
+	// Modo 2D (espada chata, só gira no plano da tela). Para voltar ao 3D: PVPCTF_FLAT_2D = false.
+	private static final boolean PVPCTF_FLAT_2D = true;
+	private static final float PVPCTF_FLAT_Z = 0.05F;        // espessura da espada no modo 2D
+	// Ângulo da lâmina no plano da tela em cada ponto (graus, + = anti-horário, máx. 25):
+	private static final float PVPCTF_ANGLE_1 = -20.0F;      // 1 sup. direito
+	private static final float PVPCTF_ANGLE_2 = -10.0F;      // 2 inf. direito
+	private static final float PVPCTF_ANGLE_3 = 10.0F;       // 3 inf. esquerdo
+	private static final float PVPCTF_ANGLE_4 = 20.0F;       // 4 sup. esquerdo
 	// Caminho (x: -1 esquerda, +1 direita; y: -1 baixo, +1 cima):
 	// início, 1 sup. direito, 2 inf. direito, 3 inf. esquerdo, 4 sup. esquerdo, volta ao início.
 	private static final float[] PVPCTF_PATH_X = { 0.0F, 1.0F, 1.0F, -1.0F, -1.0F, 0.0F };
 	private static final float[] PVPCTF_PATH_Y = { 0.0F, 1.0F, -1.0F, -1.0F, 1.0F, 0.0F };
+	// Ângulos no mesmo caminho: base, 1, 2, 3, 4, base.
+	private static final float[] PVPCTF_PATH_ANGLE = { 0.0F, PVPCTF_ANGLE_1, PVPCTF_ANGLE_2, PVPCTF_ANGLE_3, PVPCTF_ANGLE_4, 0.0F };
 
 	// Só visual, no cliente. Espada menor, sempre, na mão principal.
 	@Inject(at = @At("TAIL"), method = "applyItemArmTransform")
@@ -36,7 +46,8 @@ public class SwingTransformMixin {
 		if (mc.player != null && arm == mc.player.getMainArm() && mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
 			int invert = arm == HumanoidArm.RIGHT ? 1 : -1;
 			poseStack.translate(invert * PVPCTF_BASE_X, PVPCTF_BASE_Y, 0.0F);
-			poseStack.scale(PVPCTF_SCALE, PVPCTF_SCALE, PVPCTF_SCALE);
+			float flat = PVPCTF_FLAT_2D ? PVPCTF_FLAT_Z : 1.0F;
+			poseStack.scale(PVPCTF_SCALE, PVPCTF_SCALE, PVPCTF_SCALE * flat);
 		}
 	}
 
@@ -63,10 +74,19 @@ public class SwingTransformMixin {
 			float x = pvpctf$spline(PVPCTF_PATH_X, e);
 			float y = pvpctf$spline(PVPCTF_PATH_Y, e);
 			poseStack.translate(invert * x * PVPCTF_MOVE_X, y * PVPCTF_MOVE_Y, 0.0F);
-			poseStack.rotateDegrees(Axis.ZP, invert * -x * PVPCTF_ROLL_DEGREES);
-			poseStack.rotateDegrees(Axis.XP, -y * PVPCTF_PITCH_DEGREES);
+			if (PVPCTF_FLAT_2D) {
+				poseStack.rotateDegrees(Axis.ZP, invert * pvpctf$spline(PVPCTF_PATH_ANGLE, e));
+			} else {
+				pvpctf$rotate3d(poseStack, invert, x, y);
+			}
 		}
 		ci.cancel();
+	}
+
+	// Rotação 3D (desligada no modo 2D). Será usada com a espada 3D.
+	private static void pvpctf$rotate3d(PoseStack poseStack, int invert, float x, float y) {
+		poseStack.rotateDegrees(Axis.ZP, invert * -x * PVPCTF_ROLL_DEGREES);
+		poseStack.rotateDegrees(Axis.XP, -y * PVPCTF_PITCH_DEGREES);
 	}
 
 	// Curva suave (Catmull-Rom) que passa pelos pontos, sem pulos.
