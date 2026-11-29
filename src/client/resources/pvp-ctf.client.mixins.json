@@ -3,7 +3,8 @@
 	"package": "com.ctf.pvpctf.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"ExampleClientMixin"
+		"ExampleClientMixin",
+		"SwingTransformMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
