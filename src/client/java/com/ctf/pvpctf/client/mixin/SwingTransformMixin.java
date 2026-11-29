@@ -45,9 +45,15 @@ public class SwingTransformMixin {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null && arm == mc.player.getMainArm() && mc.player.getMainHandItem().is(ItemTags.SWORDS)) {
 			int invert = arm == HumanoidArm.RIGHT ? 1 : -1;
-			poseStack.translate(invert * PVPCTF_BASE_X, PVPCTF_BASE_Y, 0.0F);
-			float flat = PVPCTF_FLAT_2D ? PVPCTF_FLAT_Z : 1.0F;
-			poseStack.scale(PVPCTF_SCALE, PVPCTF_SCALE, PVPCTF_SCALE * flat);
+			if (SwingState.ICON_MODE) {
+				poseStack.translate(invert * SwingState.ICON_BASE_X, SwingState.ICON_BASE_Y, 0.0F);
+				poseStack.scale(SwingState.ICON_SCALE, SwingState.ICON_SCALE, SwingState.ICON_SCALE);
+				pvpctf$rotateAround(poseStack, invert * SwingState.ICON_TILT_DEGREES);
+			} else {
+				poseStack.translate(invert * PVPCTF_BASE_X, PVPCTF_BASE_Y, 0.0F);
+				float flat = PVPCTF_FLAT_2D ? PVPCTF_FLAT_Z : 1.0F;
+				poseStack.scale(PVPCTF_SCALE, PVPCTF_SCALE, PVPCTF_SCALE * flat);
+			}
 		}
 	}
 
@@ -75,12 +81,21 @@ public class SwingTransformMixin {
 			float y = pvpctf$spline(PVPCTF_PATH_Y, e);
 			poseStack.translate(invert * x * PVPCTF_MOVE_X, y * PVPCTF_MOVE_Y, 0.0F);
 			if (PVPCTF_FLAT_2D) {
-				poseStack.rotateDegrees(Axis.ZP, invert * pvpctf$spline(PVPCTF_PATH_ANGLE, e));
+				pvpctf$rotateAround(poseStack, invert * pvpctf$spline(PVPCTF_PATH_ANGLE, e));
 			} else {
 				pvpctf$rotate3d(poseStack, invert, x, y);
 			}
 		}
 		ci.cancel();
+	}
+
+	// Gira no plano da tela (eixo Z) em volta do cabo da espada (ponto fixo).
+	private static void pvpctf$rotateAround(PoseStack poseStack, float degrees) {
+		float px = SwingState.ICON_MODE ? SwingState.ICON_PIVOT_X : 0.0F;
+		float py = SwingState.ICON_MODE ? SwingState.ICON_PIVOT_Y : 0.0F;
+		poseStack.translate(px, py, 0.0F);
+		poseStack.rotateDegrees(Axis.ZP, degrees);
+		poseStack.translate(-px, -py, 0.0F);
 	}
 
 	// Rotação 3D (desligada no modo 2D). Será usada com a espada 3D.

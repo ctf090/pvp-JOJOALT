@@ -5,7 +5,8 @@
 	"client": [
 		"ExampleClientMixin",
 		"SwingTransformMixin",
-		"SwingDurationMixin"
+		"SwingDurationMixin",
+		"FirstPersonIconMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -16,6 +16,14 @@ public final class SwingState {
 	public static final float BASE_SECONDS = 0.45F;   // clique único
 	public static final float MIN_SECONDS = 0.18F;    // limite mínimo nos cliques rápidos
 	public static final float COMBO_FACTOR = 0.8F;    // cada clique rápido encurta a duração
+	// Modo ícone: a espada é desenhada de frente, como o ícone do inventário.
+	public static final boolean ICON_MODE = true;
+	public static final float ICON_SCALE = 0.25F;         // tamanho do ícone
+	public static final float ICON_BASE_X = 0.0F;         // posição base (+ direita)
+	public static final float ICON_BASE_Y = 0.30F;        // posição base (+ cima)
+	public static final float ICON_TILT_DEGREES = 30.0F;  // inclinação base (+ = ponta mais para cima)
+	public static final float ICON_PIVOT_X = -0.3F;       // ponto fixo do giro (cabo), em unidades do ícone
+	public static final float ICON_PIVOT_Y = -0.3F;
 	private static float startPhase = 1.0F;
 	private static long startNanos = 0L;
 	private static float seconds = BASE_SECONDS;
