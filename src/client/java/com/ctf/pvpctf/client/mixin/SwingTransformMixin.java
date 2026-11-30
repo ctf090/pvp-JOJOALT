@@ -52,7 +52,12 @@ public class SwingTransformMixin {
 				// Finalização (mata o inimigo): gira em volta do centro do ícone, sem sair do lugar.
 				if (SwingState.isFinishing()) {
 					poseStack.rotateDegrees(Axis.ZP, invert * SwingState.finishAngle());
-				}
+                } else if (SwingState.isHitting()) {
+                    // Acerto (sem matar): tremida curta em Z, com deslocamento mínimo.
+                    float w = SwingState.hitWave();
+                    poseStack.translate(invert * w * SwingState.HIT_MOVE, 0.0F, 0.0F);
+                    pvpctf$rotateAround(poseStack, invert * w * SwingState.HIT_ANGLE_DEGREES);
+                }
 			} else {
 				poseStack.translate(invert * PVPCTF_BASE_X, PVPCTF_BASE_Y, 0.0F);
 				float flat = PVPCTF_FLAT_2D ? PVPCTF_FLAT_Z : 1.0F;

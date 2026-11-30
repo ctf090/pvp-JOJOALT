@@ -35,6 +35,13 @@ public final class SwingState {
 	public static final float FINISH_BOUNCE_SECONDS = 0.20F;
 	public static final float FINISH_FAST_SPEED = 3.0F;       // velocidade se você clicar durante a finalização
 	public static final float FINISH_WINDOW_SECONDS = 1.0F;   // tempo para confirmar a morte depois do golpe
+    // Acerto (golpe que acerta sem matar): tremida curta que some até zero. Só visual.
+    public static final float HIT_ANGLE_DEGREES = 6.0F;   // balanço máximo para cada lado (em Z)
+    public static final float HIT_SECONDS = 0.10F;        // duração total (100 ms)
+    public static final float HIT_SHAKES = 3.0F;          // quantidade de balanços completos
+    public static final float HIT_MOVE = 0.04F;           // deslocamento mínimo lateral (unidades do ícone)
+    private static boolean hitting = false;
+    private static long hitNanos = 0L;
 	private static LivingEntity target;
 	private static long targetNanos = 0L;
 	private static boolean finishing = false;
@@ -60,6 +67,8 @@ public final class SwingState {
 		if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity living && !living.isDeadOrDying()) {
 			target = living;
 			targetNanos = System.nanoTime();
+                hitting = true; // acerto: recomeça a tremida do zero
+                hitNanos = System.nanoTime();
 		}
 		float current = progress();
 		if (current < 1.0F) {
@@ -77,6 +86,20 @@ public final class SwingState {
 		float p = startPhase + (System.nanoTime() - startNanos) / 1.0E9F / seconds;
 		return Math.min(p, 1.0F);
 	}
+
+    public static boolean isHitting() {
+        return hitting;
+    }
+
+    /** Valor da tremida, de -1 a 1, diminuindo até 0. Ao terminar, desliga e volta 0 (pose base). */
+    public static float hitWave() {
+        float u = (System.nanoTime() - hitNanos) / 1.0E9F / HIT_SECONDS;
+        if (u >= 1.0F) {
+            hitting = false;
+            return 0.0F;
+        }
+        return (float) Math.sin(2.0 * Math.PI * HIT_SHAKES * u) * (1.0F - u);
+    }
 
 	public static boolean isFinishing() {
 		return finishing;
@@ -112,6 +135,7 @@ public final class SwingState {
 	}
 
 	private static void startFinish() {
+        hitting = false; // a finalização substitui a tremida
 		finishing = true;
 		finishTime = 0.0F;
 		finishLastNanos = System.nanoTime();
