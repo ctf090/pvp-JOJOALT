@@ -2,6 +2,8 @@ package com.ctf.pvpctf.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.EntityHitResult;
 
 /**
  * Guarda se o último golpe foi dado com a espada carregada.
@@ -24,6 +26,21 @@ public final class SwingState {
 	public static final float ICON_TILT_DEGREES = 30.0F;  // inclinação base (+ = ponta mais para cima)
 	public static final float ICON_PIVOT_X = -0.3F;       // ponto fixo do giro (cabo), em unidades do ícone
 	public static final float ICON_PIVOT_Y = -0.3F;
+	// Finalização (golpe de espada que mata): recua, gira, quica e volta à pose base. Só visual.
+	public static final float FINISH_RECOIL_DEGREES = 15.0F;  // recuo para trás (contrário ao giro)
+	public static final float FINISH_SPIN_DEGREES = 360.0F;   // giro no plano da tela (+ anti-horário, - horário)
+	public static final float FINISH_BOUNCE_DEGREES = 10.0F;  // quique no fim do giro
+	public static final float FINISH_RECOIL_SECONDS = 0.12F;
+	public static final float FINISH_SPIN_SECONDS = 0.22F;    // giro bem rápido
+	public static final float FINISH_BOUNCE_SECONDS = 0.20F;
+	public static final float FINISH_FAST_SPEED = 3.0F;       // velocidade se você clicar durante a finalização
+	public static final float FINISH_WINDOW_SECONDS = 1.0F;   // tempo para confirmar a morte depois do golpe
+	private static LivingEntity target;
+	private static long targetNanos = 0L;
+	private static boolean finishing = false;
+	private static float finishTime = 0.0F;
+	private static long finishLastNanos = 0L;
+	private static float finishSpeed = 1.0F;
 	private static float startPhase = 1.0F;
 	private static long startNanos = 0L;
 	private static float seconds = BASE_SECONDS;
@@ -36,6 +53,14 @@ public final class SwingState {
 
 	/** Chamado a cada clique de golpe. Se já está animando, continua do ponto atual, mais rápido. */
 	public static void onSwingStart() {
+		if (finishing) {
+			finishSpeed = FINISH_FAST_SPEED; // clique durante a finalização: termina mais rápido
+		}
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity living && !living.isDeadOrDying()) {
+			target = living;
+			targetNanos = System.nanoTime();
+		}
 		float current = progress();
 		if (current < 1.0F) {
 			seconds = Math.max(MIN_SECONDS, seconds * COMBO_FACTOR);
@@ -53,9 +78,58 @@ public final class SwingState {
 		return Math.min(p, 1.0F);
 	}
 
+	public static boolean isFinishing() {
+		return finishing;
+	}
+
+	/** Ângulo (graus, plano da tela) da finalização. Ao terminar, desliga e volta 0 (pose base). */
+	public static float finishAngle() {
+		long now = System.nanoTime();
+		finishTime += (now - finishLastNanos) / 1.0E9F * finishSpeed;
+		finishLastNanos = now;
+		float total = FINISH_RECOIL_SECONDS + FINISH_SPIN_SECONDS + FINISH_BOUNCE_SECONDS;
+		if (finishTime >= total) {
+			finishing = false;
+			return 0.0F;
+		}
+		float dir = Math.signum(FINISH_SPIN_DEGREES);
+		float recoil = -dir * FINISH_RECOIL_DEGREES;
+		float t = finishTime;
+		if (t < FINISH_RECOIL_SECONDS) {
+			float u = t / FINISH_RECOIL_SECONDS;
+			return recoil * (1.0F - (1.0F - u) * (1.0F - u));
+		}
+		t -= FINISH_RECOIL_SECONDS;
+		if (t < FINISH_SPIN_SECONDS) {
+			float u = t / FINISH_SPIN_SECONDS;
+			float e = u * u * (3.0F - 2.0F * u);
+			return recoil + (FINISH_SPIN_DEGREES - recoil) * e;
+		}
+		t -= FINISH_SPIN_SECONDS;
+		float u = t / FINISH_BOUNCE_SECONDS;
+		float bump = (float) Math.sin(Math.PI * u);
+		return FINISH_SPIN_DEGREES + dir * FINISH_BOUNCE_DEGREES * bump * bump;
+	}
+
+	private static void startFinish() {
+		finishing = true;
+		finishTime = 0.0F;
+		finishLastNanos = System.nanoTime();
+		finishSpeed = 1.0F;
+	}
+
 	private static void tick(Minecraft client) {
 		if (client.player == null) {
 			return;
+		}
+		if (target != null) {
+			float age = (System.nanoTime() - targetNanos) / 1.0E9F;
+			if (target.isDeadOrDying()) {
+				startFinish();
+				target = null;
+			} else if (age > FINISH_WINDOW_SECONDS || target.isRemoved()) {
+				target = null;
+			}
 		}
 		float scale = client.player.getAttackStrengthScale(0.0F);
 		if (scale < lastScale - 0.5F) {

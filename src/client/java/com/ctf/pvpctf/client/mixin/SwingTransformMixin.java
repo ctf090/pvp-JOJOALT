@@ -49,6 +49,10 @@ public class SwingTransformMixin {
 				poseStack.translate(invert * SwingState.ICON_BASE_X, SwingState.ICON_BASE_Y, 0.0F);
 				poseStack.scale(SwingState.ICON_SCALE, SwingState.ICON_SCALE, SwingState.ICON_SCALE);
 				pvpctf$rotateAround(poseStack, invert * SwingState.ICON_TILT_DEGREES);
+				// Finalização (mata o inimigo): gira em volta do centro do ícone, sem sair do lugar.
+				if (SwingState.isFinishing()) {
+					poseStack.rotateDegrees(Axis.ZP, invert * SwingState.finishAngle());
+				}
 			} else {
 				poseStack.translate(invert * PVPCTF_BASE_X, PVPCTF_BASE_Y, 0.0F);
 				float flat = PVPCTF_FLAT_2D ? PVPCTF_FLAT_Z : 1.0F;
@@ -75,7 +79,7 @@ public class SwingTransformMixin {
 			return;
 		}
 		float p = SwingState.progress();
-		if (p < 1.0F) {
+		if (p < 1.0F && !SwingState.isFinishing()) {
 			float e = p * p * p * (p * (p * 6.0F - 15.0F) + 10.0F); // easing suave
 			float x = pvpctf$spline(PVPCTF_PATH_X, e);
 			float y = pvpctf$spline(PVPCTF_PATH_Y, e);
